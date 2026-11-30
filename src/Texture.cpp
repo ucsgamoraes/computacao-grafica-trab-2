@@ -4,6 +4,7 @@
 #include <iostream>
 
 Texture::Texture(const std::string& path, bool flip) {
+    ID = 0;
     stbi_set_flip_vertically_on_load(flip);
     int width, height, channels;
     unsigned char* data = stbi_load(path.c_str(), &width, &height, &channels, 0);

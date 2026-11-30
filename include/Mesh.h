@@ -13,18 +13,21 @@ struct MeshData {
 class Mesh : public Object {
 public:
     Mesh(const std::vector<float>& vertices, const std::vector<unsigned int>& indices);
-    explicit Mesh(const MeshData& data) : Mesh(data.vertices, data.indices) {}
-    ~Mesh() override;
-    Mesh(const Mesh&) = delete;
-    Mesh& operator=(const Mesh&) = delete;
-    void draw(Shader& shader, glm::mat4 parentTransform) const override;
+    explicit Mesh(const MeshData& data);
+    ~Mesh();
+
+    void draw(Shader& shader, glm::mat4 parentTransform) const;
     bool intersectRay(glm::vec3 origin, glm::vec3 direction, glm::mat4 parentTransform, float& distance) const;
 
     // true: desenhada com o shader de textura; false: com o shader de cor.
-    bool texturizada = true;
+    bool texturizada;
 
 private:
-    unsigned int VAO = 0, VBO = 0, EBO = 0;
+    // O objeto é dono de recursos e não deve ser copiado.
+    Mesh(const Mesh&);
+    Mesh& operator=(const Mesh&);
+    unsigned int VAO, VBO, EBO;
+    void init(const std::vector<float>& vertices, const std::vector<unsigned int>& indices);
     GLsizei indexCount;
     glm::vec3 minimum, maximum;
 };

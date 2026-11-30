@@ -7,17 +7,30 @@ Tabuleiro::Tabuleiro() : base(glm::vec3(0.72f, 0.46f, 0.26f)) {  // tom da madei
     for (int linha = 0; linha < 8; ++linha) {
         for (int coluna = 0; coluna < 8; ++coluna) {
             const bool clara = (linha + coluna) % 2 != 0;
-            auto quadrado = std::make_unique<Cube>(clara ? glm::vec3(0.90f, 0.85f, 0.71f)
-                                                        : glm::vec3(0.23f, 0.32f, 0.31f));
+            glm::vec3 cor;
+            if (clara) {
+                cor = glm::vec3(0.90f, 0.85f, 0.71f);
+            } else {
+                cor = glm::vec3(0.23f, 0.32f, 0.31f);
+            }
+            Cube* quadrado = new Cube(cor);
             quadrado->position = centro(linha, coluna) + glm::vec3(0.0f, -0.06f, 0.0f);
             quadrado->scale = glm::vec3(1.0f, 0.12f, 1.0f);
-            casas.push_back(std::move(quadrado));
+            casas.push_back(quadrado);
         }
     }
 }
 
+Tabuleiro::~Tabuleiro() {
+    for (std::size_t i = 0; i < casas.size(); i++) {
+        delete casas[i];
+    }
+}
+
 void Tabuleiro::drawCasas(Shader& shader) const {
-    for (const auto& quadrado : casas) quadrado->draw(shader, glm::mat4(1.0f));
+    for (std::size_t i = 0; i < casas.size(); i++) {
+        casas[i]->draw(shader, glm::mat4(1.0f));
+    }
 }
 
 void Tabuleiro::drawBase(Shader& shader) const {
@@ -36,7 +49,7 @@ bool Tabuleiro::casa(glm::vec3 ponto, int& linha, int& coluna) {
     if (!std::isfinite(ponto.x) || !std::isfinite(ponto.z) ||
         ponto.x <= -4.0f || ponto.x > 4.0f || ponto.z < -4.0f || ponto.z >= 4.0f)
         return false;
-    coluna = static_cast<int>(std::floor(4.0f - ponto.x));
-    linha = static_cast<int>(std::floor(ponto.z + 4.0f));
+    coluna = (int)std::floor(4.0f - ponto.x);
+    linha = (int)std::floor(ponto.z + 4.0f);
     return true;
 }

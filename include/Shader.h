@@ -12,36 +12,32 @@
 
 class Shader
 {
-    bool valid = true;
+    bool valid;
 public:
-    unsigned int ID = 0;
+    unsigned int ID;
     Shader(const char* vertexPath, const char* fragmentPath)
     {
-        std::string vertexCode;
-        std::string fragmentCode;
-        std::ifstream vShaderFile;
-        std::ifstream fShaderFile;
-        vShaderFile.exceptions (std::ifstream::failbit | std::ifstream::badbit);
-        fShaderFile.exceptions (std::ifstream::failbit | std::ifstream::badbit);
-        try
-        {
-            vShaderFile.open(vertexPath);
-            fShaderFile.open(fragmentPath);
-            std::stringstream vShaderStream, fShaderStream;
-            vShaderStream << vShaderFile.rdbuf();
-            fShaderStream << fShaderFile.rdbuf();
-            vShaderFile.close();
-            fShaderFile.close();
-            vertexCode = vShaderStream.str();
-            fragmentCode = fShaderStream.str();
-        }
-        catch (std::ifstream::failure& e)
-        {
-            std::cerr << "Erro ao ler shaders: " << vertexPath << " / " << fragmentPath
-                      << ": " << e.what() << std::endl;
+        valid = true;
+        ID = 0;
+        std::ifstream vShaderFile(vertexPath);
+        std::ifstream fShaderFile(fragmentPath);
+        if (!vShaderFile.is_open() || !fShaderFile.is_open()) {
+            std::cerr << "Erro ao ler shaders: " << vertexPath << " / " << fragmentPath << std::endl;
             valid = false;
             return;
         }
+
+        std::stringstream vShaderStream;
+        std::stringstream fShaderStream;
+        vShaderStream << vShaderFile.rdbuf();
+        fShaderStream << fShaderFile.rdbuf();
+        if (vShaderFile.bad() || fShaderFile.bad()) {
+            std::cerr << "Erro ao ler shaders: " << vertexPath << " / " << fragmentPath << std::endl;
+            valid = false;
+            return;
+        }
+        std::string vertexCode = vShaderStream.str();
+        std::string fragmentCode = fShaderStream.str();
         const char* vShaderCode = vertexCode.c_str();
         const char * fShaderCode = fragmentCode.c_str();
         unsigned int vertex, fragment;
@@ -68,8 +64,7 @@ public:
     }
 
     ~Shader() { if (ID) glDeleteProgram(ID); }
-    Shader(const Shader&) = delete;
-    Shader& operator=(const Shader&) = delete;
+
     bool isValid() const { return valid; }
     void use()
     {
@@ -89,6 +84,9 @@ public:
     }
 
 private:
+    // O objeto é dono de recursos e não deve ser copiado.
+    Shader(const Shader&);
+    Shader& operator=(const Shader&);
     void checkCompileErrors(GLuint shader, std::string type)
     {
         GLint success;

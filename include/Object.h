@@ -7,12 +7,13 @@
 // Mesmas transformações e desenho com matriz pai usados em GLFW_Cubo_OO.
 class Object {
 public:
-    glm::vec3 position{0.0f};
-    glm::vec3 rotation{0.0f, 1.0f, 0.0f};
-    glm::vec3 scale{1.0f};
-    float angle = 0.0f;
+    glm::vec3 position;
+    glm::vec3 rotation;
+    glm::vec3 scale;
+    float angle;
 
-    virtual ~Object() = default;
+    Object();
+    virtual ~Object();
     // Vazio por padrão, como no exemplo do professor. Mesh desenha a malha;
     // Peca usa desenhar(), que recebe os dois shaders.
     virtual void draw(Shader&, glm::mat4) const {}

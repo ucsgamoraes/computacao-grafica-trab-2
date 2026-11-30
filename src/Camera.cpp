@@ -5,6 +5,8 @@
 #include <cmath>
 
 Camera::Camera() {
+    cameraPos = glm::vec3(8.0f, 9.0f, -12.0f);
+    cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
     cameraFront = glm::normalize(glm::vec3(0, 0.3f, 0) - cameraPos);
     yaw = glm::degrees(std::atan2(cameraFront.z, cameraFront.x));
     pitch = glm::degrees(std::asin(cameraFront.y));
@@ -25,14 +27,33 @@ void Camera::viraCamera(float x, float y) {
 }
 
 void Camera::processInput(GLFWwindow* window, float deltaTime) {
-    const float dt = std::min(deltaTime, 0.1f);
-    auto pressed = [window](int key) { return glfwGetKey(window, key) == GLFW_PRESS; };
-    viraCamera((pressed(GLFW_KEY_RIGHT) - pressed(GLFW_KEY_LEFT)) * 65.0f * dt,
-               (pressed(GLFW_KEY_UP) - pressed(GLFW_KEY_DOWN)) * 65.0f * dt);
-    const glm::vec3 forward = glm::normalize(glm::vec3(cameraFront.x, 0, cameraFront.z));
-    const glm::vec3 right = glm::normalize(glm::cross(forward, cameraUp));
-    glm::vec3 direction = forward * static_cast<float>(pressed(GLFW_KEY_W) - pressed(GLFW_KEY_S)) +
-                          right * static_cast<float>(pressed(GLFW_KEY_D) - pressed(GLFW_KEY_A));
-    if (glm::length(direction) > 0.0f) cameraPos += glm::normalize(direction) * 4.0f * dt;
-    cameraPos.y += (pressed(GLFW_KEY_Q) - pressed(GLFW_KEY_Z)) * 4.0f * dt;
+    float dt = deltaTime;
+    if (dt > 0.1f) {
+        dt = 0.1f;
+    }
+
+    // Cada consulta vale 1 se a tecla está pressionada, ou 0 caso contrário.
+    int direita = glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS;
+    int esquerda = glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS;
+    int cima = glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS;
+    int baixo = glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS;
+    viraCamera((direita - esquerda) * 65.0f * dt,
+               (cima - baixo) * 65.0f * dt);
+
+    glm::vec3 forward = glm::normalize(glm::vec3(cameraFront.x, 0, cameraFront.z));
+    glm::vec3 right = glm::normalize(glm::cross(forward, cameraUp));
+    int frente = glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS;
+    int tras = glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS;
+    int ladoDireito = glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS;
+    int ladoEsquerdo = glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS;
+
+    glm::vec3 direction = forward * (float)(frente - tras)
+                        + right * (float)(ladoDireito - ladoEsquerdo);
+    if (glm::length(direction) > 0.0f) {
+        cameraPos += glm::normalize(direction) * 4.0f * dt;
+    }
+
+    int subir = glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS;
+    int descer = glfwGetKey(window, GLFW_KEY_Z) == GLFW_PRESS;
+    cameraPos.y += (subir - descer) * 4.0f * dt;
 }

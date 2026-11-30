@@ -36,7 +36,7 @@ const float vertices[] = {
    -0.5f, -0.5f,  0.5f,  0.0f, 1.0f
 };
 
-const std::vector<unsigned int> indices = {
+const unsigned int indices[] = {
     0,1,2, 2,3,0,        // back
     4,5,6, 6,7,4,        // front
     8,9,10, 10,11,8,     // left
@@ -50,12 +50,20 @@ std::vector<float> coloredVertices(glm::vec3 color) {
     const float shades[] = {0.68f, 0.92f, 0.74f, 0.86f, 1.0f, 0.55f};
     for (int i = 0; i < 24; ++i) {
         const float* vertex = vertices + i * 5;
-        result.insert(result.end(), vertex, vertex + 3);
+        result.push_back(vertex[0]);
+        result.push_back(vertex[1]);
+        result.push_back(vertex[2]);
         glm::vec3 faceColor = color * shades[i / 4];
-        result.insert(result.end(), {faceColor.r, faceColor.g, faceColor.b, vertex[3], vertex[4]});
+        result.push_back(faceColor.r);
+        result.push_back(faceColor.g);
+        result.push_back(faceColor.b);
+        result.push_back(vertex[3]);
+        result.push_back(vertex[4]);
     }
     return result;
 }
 }
 
-Cube::Cube(glm::vec3 color) : Mesh(coloredVertices(color), indices) {}
+Cube::Cube(glm::vec3 color)
+    : Mesh(coloredVertices(color), std::vector<unsigned int>(indices, indices + 36)) {
+}

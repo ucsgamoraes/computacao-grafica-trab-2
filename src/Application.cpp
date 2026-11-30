@@ -2,8 +2,23 @@
 #include "Application.h"
 #include <iostream>
 
-Application::Application(int w, int h, const std::string& title)
-    : width(w), height(h), title(title) {}
+// Funções comuns chamadas pelo GLFW quando acontece um evento.
+static void error_callback(int code, const char* message) {
+    std::cerr << "GLFW (" << code << "): " << message << '\n';
+}
+
+static void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS) {
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    }
+}
+
+Application::Application(int w, int h, const std::string& title) {
+    window = NULL;
+    width = w;
+    height = h;
+    this->title = title;
+}
 
 Application::~Application() {
     if (window) glfwDestroyWindow(window);
@@ -11,9 +26,7 @@ Application::~Application() {
 }
 
 bool Application::init() {
-    glfwSetErrorCallback([](int code, const char* message) {
-        std::cerr << "GLFW (" << code << "): " << message << '\n';
-    });
+    glfwSetErrorCallback(error_callback);
 #if defined(__linux__) && defined(GLFW_PLATFORM_X11)
     // O GLEW distribuído no Arch usa GLX; no Wayland, utilizar XWayland.
     glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
@@ -23,7 +36,7 @@ bool Application::init() {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    window = glfwCreateWindow(width, height, title.c_str(), nullptr, nullptr);
+    window = glfwCreateWindow(width, height, title.c_str(), NULL, NULL);
     if (!window) return false;
 
     glfwMakeContextCurrent(window);
@@ -35,10 +48,7 @@ bool Application::init() {
     }
 
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-    glfwSetKeyCallback(window, [](GLFWwindow* current, int key, int, int action, int) {
-        if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
-            glfwSetWindowShouldClose(current, GLFW_TRUE);
-    });
+    glfwSetKeyCallback(window, key_callback);
     glfwGetFramebufferSize(window, &width, &height);
     glViewport(0, 0, width, height);
     glEnable(GL_DEPTH_TEST);

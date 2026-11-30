@@ -8,13 +8,15 @@ class Texture {
 public:
     explicit Texture(const std::string& path, bool flip = true);
     ~Texture();
-    Texture(const Texture&) = delete;
-    Texture& operator=(const Texture&) = delete;
+
     bool isValid() const { return ID != 0; }
     void bind(unsigned int unit = 0) const;
 
 private:
-    unsigned int ID = 0;
+    // O objeto é dono de recursos e não deve ser copiado.
+    Texture(const Texture&);
+    Texture& operator=(const Texture&);
+    unsigned int ID;
 };
 
 #endif

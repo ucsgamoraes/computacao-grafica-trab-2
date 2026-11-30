@@ -3,7 +3,6 @@
 #include "Peca.h"
 #include <algorithm>
 #include <cmath>
-#include <limits>
 
 bool cursorRay(double x, double y, int windowWidth, int windowHeight,
                int framebufferWidth, int framebufferHeight,
@@ -13,8 +12,8 @@ bool cursorRay(double x, double y, int windowWidth, int windowHeight,
         return false;
     const double pixelX = x * framebufferWidth / windowWidth;
     const double pixelY = y * framebufferHeight / windowHeight;
-    const float ndcX = static_cast<float>(2.0 * pixelX / framebufferWidth - 1.0);
-    const float ndcY = static_cast<float>(1.0 - 2.0 * pixelY / framebufferHeight);
+    const float ndcX = (float)(2.0 * pixelX / framebufferWidth - 1.0);
+    const float ndcY = (float)(1.0 - 2.0 * pixelY / framebufferHeight);
     const glm::mat4 inverse = glm::inverse(projection * view);
     glm::vec4 nearPoint = inverse * glm::vec4(ndcX, ndcY, -1, 1);
     glm::vec4 farPoint = inverse * glm::vec4(ndcX, ndcY, 1, 1);
@@ -23,13 +22,14 @@ bool cursorRay(double x, double y, int windowWidth, int windowHeight,
     farPoint /= farPoint.w;
     const glm::vec3 delta = glm::vec3(farPoint - nearPoint);
     if (!std::isfinite(glm::length(delta)) || glm::length(delta) < 1e-6f) return false;
-    ray = {glm::vec3(nearPoint), glm::normalize(delta)};
+    ray.origin = glm::vec3(nearPoint);
+    ray.direction = glm::normalize(delta);
     return true;
 }
 
 // Método dos intervalos por eixo; aceita também a origem dentro do volume.
 bool intersectBox(const Ray& ray, glm::vec3 minimum, glm::vec3 maximum, float& distance) {
-    float entry = 0.0f, exit = std::numeric_limits<float>::infinity();
+    float entry = 0.0f, exit = HUGE_VALF;
     for (int axis = 0; axis < 3; ++axis) {
         if (std::abs(ray.direction[axis]) < 1e-7f) {
             if (ray.origin[axis] < minimum[axis] || ray.origin[axis] > maximum[axis]) return false;
@@ -53,18 +53,21 @@ bool destinoNoTabuleiro(const Ray& ray, int& linha, int& coluna) {
     return Tabuleiro::casa(ray.origin + distance * ray.direction, linha, coluna);
 }
 
-int selecionarPeca(const Ray& ray, const std::vector<std::unique_ptr<Peca>>& pecas) {
-    float nearest = std::numeric_limits<float>::infinity(), boardDistance;
+int selecionarPeca(const Ray& ray, const std::vector<Peca*>& pecas) {
+    float nearest = HUGE_VALF, boardDistance;
     // Casas e base também ocluem as peças, inclusive quando vistas por baixo.
-    if (intersectBox(ray, {-4,-0.12f,-4}, {4,0,4}, boardDistance)) nearest = boardDistance;
-    if (intersectBox(ray, {-4.25f,-0.44f,-4.25f}, {4.25f,-0.12f,4.25f}, boardDistance))
+    if (intersectBox(ray, glm::vec3(-4, -0.12f, -4), glm::vec3(4, 0, 4), boardDistance)) {
+        nearest = boardDistance;
+    }
+    if (intersectBox(ray, glm::vec3(-4.25f, -0.44f, -4.25f),
+                     glm::vec3(4.25f, -0.12f, 4.25f), boardDistance))
         nearest = std::min(nearest, boardDistance);
     int selected = -1;
     for (std::size_t i = 0; i < pecas.size(); ++i) {
         float distance;
         if (pecas[i]->intersectRay(ray.origin, ray.direction, distance) && distance < nearest) {
             nearest = distance;
-            selected = static_cast<int>(i);
+            selected = (int)(i);
         }
     }
     return selected;
