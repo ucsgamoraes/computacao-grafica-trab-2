@@ -2,32 +2,44 @@
 #define PECA_H
 
 #include "Mesh.h"
+#include "Texture.h"
+#include <string>
+#include <vector>
 
-enum TipoPeca { Peao, Torre, Cavalo, Bispo, Dama, Rei };
-
-// Composição de partes adaptada de Banrisul, no exemplo GLFW_Cubo_OO.
+// Classe base das peças; cada tipo de peça herda de Peca e monta suas próprias partes.
 class Peca : public Object {
 public:
-    Peca(int id, TipoPeca tipo, bool branca, int linha, int coluna);
-    ~Peca();
-    void desenhar(Shader& cor, Shader& textura, bool selecionada) const;
+    Peca(int id, bool branca, int linha, int coluna);
+    virtual ~Peca();
+
+    virtual const char* nomeTipo() const = 0;
+
+    void desenhar(Shader& cor, Shader& textura, const Texture& texMadeira,
+                  const Texture& texDetalhe, bool selecionada) const;
+    void desenharSombra(Shader& sombra) const;
     bool intersectRay(glm::vec3 origin, glm::vec3 direction, float& distance) const;
     void mover(int novaLinha, int novaColuna);
     std::string descricao() const;
 
     int id;
-    TipoPeca tipo;
     bool branca;
     int linha, coluna;
+
+protected:
+    glm::vec3 corBase() const;
+    glm::vec3 corDetalhe() const;
+    void montarBase();
+    void add(Mesh* part, glm::vec3 position, glm::vec3 scale,
+             float angle = 0.0f, glm::vec3 rotation = glm::vec3(1, 0, 0));
+    void addDetalhe(Mesh* part, glm::vec3 position, glm::vec3 scale,
+                    float angle = 0.0f, glm::vec3 rotation = glm::vec3(1, 0, 0));
+    void addCor(Mesh* part, glm::vec3 position, glm::vec3 scale,
+                float angle = 0.0f, glm::vec3 rotation = glm::vec3(1, 0, 0));
 
 private:
     Peca(const Peca&);
     Peca& operator=(const Peca&);
-    void add(Mesh* part, glm::vec3 position, glm::vec3 scale,
-             float angle = 0.0f, glm::vec3 rotation = glm::vec3(1, 0, 0));
-    void enfeite(Mesh* part, glm::vec3 position, glm::vec3 scale);
     std::vector<Mesh*> parts;
-    void init();
 };
 
 std::vector<Peca*> criarPecas();

@@ -28,6 +28,10 @@ Texture::Texture(const std::string& path, bool flip) {
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     glTexImage2D(GL_TEXTURE_2D, 0, formats[channels - 1], width, height, 0,
                  formats[channels - 1], GL_UNSIGNED_BYTE, data);
+    if (channels == 1) {
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_G, GL_RED);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_RED);
+    }
     glGenerateMipmap(GL_TEXTURE_2D);
     glPixelStorei(GL_UNPACK_ALIGNMENT, alignment);
     stbi_image_free(data);

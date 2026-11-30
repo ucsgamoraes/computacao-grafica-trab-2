@@ -18,4 +18,9 @@ public:
     explicit Prisma(glm::vec3 color);
 };
 
+class Cone : public Mesh {
+public:
+    explicit Cone(glm::vec3 color);
+};
+
 #endif

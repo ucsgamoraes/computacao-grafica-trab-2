@@ -9,7 +9,13 @@ struct MeshData {
     std::vector<unsigned int> indices;
 };
 
-// Posição (3), cor (3) e UV (2), como GLFW_Textures.
+enum MaterialMesh {
+    MATERIAL_COR,
+    MATERIAL_MADEIRA,
+    MATERIAL_DETALHE
+};
+
+// Posição (3), cor (3), UV (2) e normal (3).
 class Mesh : public Object {
 public:
     Mesh(const std::vector<float>& vertices, const std::vector<unsigned int>& indices);
@@ -19,8 +25,7 @@ public:
     void draw(Shader& shader, glm::mat4 parentTransform) const;
     bool intersectRay(glm::vec3 origin, glm::vec3 direction, glm::mat4 parentTransform, float& distance) const;
 
-    // true: desenhada com o shader de textura; false: com o shader de cor.
-    bool texturizada;
+    MaterialMesh material;
 
 private:
     // O objeto é dono de recursos e não deve ser copiado.

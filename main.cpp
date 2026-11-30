@@ -1,14 +1,17 @@
 #include "Application.h"
 #include "Camera.h"
 #include "Interacao.h"
+#include "Luz.h"
 #include "Peca.h"
+#include "Sombra.h"
 #include "Tabuleiro.h"
 #include "Texture.h"
 #include <iostream>
 
-// Os ponteiros permitem ao callback acessar os objetos criados no main.
-struct MouseState {
+// Os ponteiros permitem aos callbacks acessar os objetos criados no main.
+struct AppState {
     Camera* camera;
+    Luz* luz;
     std::vector<Peca*>* pecas;
     int selecionada;
 };
@@ -27,15 +30,41 @@ bool casaOcupada(const std::vector<Peca*>& pecas, int linha, int coluna) {
     return false;
 }
 
+std::string tituloPadrao(const Luz& luz) {
+    if (luz.ehManual()) {
+        return "Xadrez 3D | Luz: Manual (T/G/F/H, R/V) | L alterna";
+    }
+    return "Xadrez 3D | Luz: Orbita | L alterna";
+}
+
+void key_callback(GLFWwindow* window, int key, int, int action, int) {
+    if (action != GLFW_PRESS) {
+        return;
+    }
+    if (key == GLFW_KEY_ESCAPE) {
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+        return;
+    }
+    if (key == GLFW_KEY_L) {
+        AppState* state = (AppState*)glfwGetWindowUserPointer(window);
+        if (state && state->luz) {
+            state->luz->alternarModo();
+            if (state->selecionada < 0) {
+                glfwSetWindowTitle(window, tituloPadrao(*state->luz).c_str());
+            }
+        }
+    }
+}
+
 void mouse_button_callback(GLFWwindow* window, int button, int action, int) {
     if (action != GLFW_PRESS) {
         return;
     }
 
-    MouseState* input = (MouseState*)glfwGetWindowUserPointer(window);
+    AppState* input = (AppState*)glfwGetWindowUserPointer(window);
     if (button == GLFW_MOUSE_BUTTON_RIGHT) {
         input->selecionada = -1;
-        glfwSetWindowTitle(window, "Xadrez 3D | Clique para selecionar uma peca");
+        glfwSetWindowTitle(window, tituloPadrao(*input->luz).c_str());
         return;
     }
     if (button != GLFW_MOUSE_BUTTON_LEFT) {
@@ -88,48 +117,79 @@ void mouse_button_callback(GLFWwindow* window, int button, int action, int) {
         peca->mover(linha, coluna);
         std::cout << "Movimento: " << before << " para " << peca->descricao() << std::endl;
         input->selecionada = -1;
-        glfwSetWindowTitle(window, "Xadrez 3D | Clique para selecionar uma peca");
+        glfwSetWindowTitle(window, tituloPadrao(*input->luz).c_str());
     }
 }
 
+void configurarIluminacao(Shader& s, const glm::mat4& view, const glm::mat4& projection,
+                          const glm::mat4& lightSpaceMatrix, const Luz& luz,
+                          const Camera& camera) {
+    s.use();
+    s.setBool("selected", false);
+    s.setMat4("view", view);
+    s.setMat4("projection", projection);
+    s.setMat4("lightSpaceMatrix", lightSpaceMatrix);
+    s.setVec3("lightPos", luz.getPosicao());
+    s.setVec3("lightColor", luz.getCor());
+    s.setVec3("viewPos", camera.position());
+    s.setInt("shadowMap", 1);
+}
+
 int main() {
-    Application app(1100, 800, "Xadrez 3D | Clique para selecionar uma peca");
+    Application app(1100, 800, "Xadrez 3D | Luz: Orbita | L alterna");
     if (!app.init()) {
         return 1;
     }
 
     Shader shader("shaders/cena.vert", "shaders/cor.frag");
     Shader textureShader("shaders/cena.vert", "shaders/textura.frag");
-    if (!shader.isValid() || !textureShader.isValid()) {
+    Shader sombraShader("shaders/sombra.vert", "shaders/sombra.frag");
+    Shader luzShader("shaders/cena.vert", "shaders/luz.frag");
+    if (!shader.isValid() || !textureShader.isValid() ||
+        !sombraShader.isValid() || !luzShader.isValid()) {
         return 1;
     }
-    Texture texture("res/images/madeira.jpg");
-    if (!texture.isValid()) {
+
+    Texture texMadeira("res/images/madeira.jpg");
+    Texture texDetalhe("res/images/detalhe.jpg");
+    if (!texMadeira.isValid() || !texDetalhe.isValid()) {
+        return 1;
+    }
+
+    Sombra sombra(2048, 2048);
+    if (!sombra.isValid()) {
         return 1;
     }
 
     Tabuleiro tabuleiro;
     std::vector<Peca*> pecas = criarPecas();
     Camera camera;
+    Luz luz;
+
     GLFWwindow* window = app.getWindow();
-    MouseState input;
+    AppState input;
     input.camera = &camera;
+    input.luz = &luz;
     input.pecas = &pecas;
     input.selecionada = -1;
     glfwSetWindowUserPointer(window, &input);
+    glfwSetKeyCallback(window, key_callback);
     glfwSetMouseButtonCallback(window, mouse_button_callback);
 
-    std::cout << "W/A/S/D: caminhar | Setas: olhar | Q/Z: altura | Esc: sair\n"
-                 "Clique esquerdo: selecionar, depois mover | Direito: cancelar\n"
-                 "Movimentos livres para casas vazias; sem turnos ou captura.\n"
+    std::cout << "Camera: W/A/S/D caminhar | Setas: olhar | Q/Z: altura\n"
+                 "Luz: L alterna (orbita / manual) | Manual: T/G/F/H mover, R/V altura\n"
+                 "Pecas: clique esquerdo seleciona/move | Direito cancela | Esc: sair\n"
               << std::flush;
 
     double lastTime = glfwGetTime();
     while (!glfwWindowShouldClose(window)) {
         glfwPollEvents();
         double now = glfwGetTime();
-        camera.processInput(window, (float)(now - lastTime));
+        float deltaTime = (float)(now - lastTime);
         lastTime = now;
+
+        camera.processInput(window, deltaTime);
+        luz.atualizar(window, camera, deltaTime);
 
         int width, height;
         glfwGetFramebufferSize(window, &width, &height);
@@ -138,29 +198,47 @@ int main() {
             continue;
         }
 
-        glClearColor(0.11f, 0.14f, 0.18f, 1.0f);
+        glm::mat4 lightSpaceMatrix = luz.matrizEspacoLuz();
+
+        // 1o passo: renderiza a cena sob o ponto de vista da luz no mapa de profundidade.
+        sombra.iniciarPasso();
+        sombraShader.use();
+        sombraShader.setMat4("lightSpaceMatrix", lightSpaceMatrix);
+        tabuleiro.drawBase(sombraShader);
+        tabuleiro.drawCasas(sombraShader);
+        for (std::size_t i = 0; i < pecas.size(); i++) {
+            pecas[i]->desenharSombra(sombraShader);
+        }
+        sombra.encerrarPasso(width, height);
+
+        // 2o passo: renderiza a cena normalmente usando iluminação e o mapa de sombras.
+        glClearColor(0.08f, 0.10f, 0.14f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         glm::mat4 view = camera.view();
         glm::mat4 projection = perspective(width, height);
 
-        textureShader.use();
-        textureShader.setBool("selected", false);
-        textureShader.setMat4("view", view);
-        textureShader.setMat4("projection", projection);
+        sombra.bindMapa(1);
+
+        configurarIluminacao(textureShader, view, projection, lightSpaceMatrix, luz, camera);
         textureShader.setInt("texture1", 0);
-        texture.bind();
+        texMadeira.bind(0);
         tabuleiro.drawBase(textureShader);
 
-        shader.use();
-        shader.setBool("selected", false);
-        shader.setMat4("view", view);
-        shader.setMat4("projection", projection);
+        configurarIluminacao(shader, view, projection, lightSpaceMatrix, luz, camera);
         tabuleiro.drawCasas(shader);
 
         for (std::size_t i = 0; i < pecas.size(); i++) {
             bool selecionada = input.selecionada == (int)i;
-            pecas[i]->desenhar(shader, textureShader, selecionada);
+            pecas[i]->desenhar(shader, textureShader, texMadeira, texDetalhe, selecionada);
         }
+
+        // Indicador visual da posição atual da fonte de luz.
+        luzShader.use();
+        luzShader.setMat4("view", view);
+        luzShader.setMat4("projection", projection);
+        luzShader.setMat4("lightSpaceMatrix", lightSpaceMatrix);
+        luz.desenharIndicador(luzShader);
+
         glfwSwapBuffers(window);
     }
 

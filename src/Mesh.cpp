@@ -15,11 +15,11 @@ void Mesh::init(const std::vector<float>& vertices, const std::vector<unsigned i
     VAO = 0;
     VBO = 0;
     EBO = 0;
-    texturizada = true;
+    material = MATERIAL_MADEIRA;
     indexCount = (GLsizei)indices.size();
     minimum = glm::vec3(HUGE_VALF);
     maximum = -minimum;
-    for (std::size_t i = 0; i < vertices.size(); i += 8) {
+    for (std::size_t i = 0; i < vertices.size(); i += 11) {
         const glm::vec3 point(vertices[i], vertices[i + 1], vertices[i + 2]);
         minimum = glm::min(minimum, point);
         maximum = glm::max(maximum, point);
@@ -33,12 +33,19 @@ void Mesh::init(const std::vector<float>& vertices, const std::vector<unsigned i
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), (indices.empty() ? NULL : &indices[0]), GL_STATIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), NULL);
+    const GLsizei stride = 11 * sizeof(float);
+    // Posição
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, NULL);
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3 * sizeof(float)));
+    // Cor
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, (void*)(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
+    // Coordenadas de textura
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, (void*)(6 * sizeof(float)));
     glEnableVertexAttribArray(2);
+    // Vetor normal da superfície
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, stride, (void*)(8 * sizeof(float)));
+    glEnableVertexAttribArray(3);
     glBindVertexArray(0);
 }
 
