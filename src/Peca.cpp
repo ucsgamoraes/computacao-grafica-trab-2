@@ -30,29 +30,19 @@ Peca::~Peca() {
 
 glm::vec3 Peca::corBase() const {
     if (branca) {
-        return glm::vec3(0.95f, 0.85f, 0.68f);
+        return glm::vec3(0.92f, 0.85f, 0.72f);
     }
-    return glm::vec3(0.48f, 0.28f, 0.16f);
-}
-
-glm::vec3 Peca::corDetalhe() const {
-    if (branca) {
-        return glm::vec3(0.92f, 0.78f, 0.48f);
-    }
-    return glm::vec3(0.64f, 0.45f, 0.27f);
+    return glm::vec3(0.36f, 0.22f, 0.14f);
 }
 
 void Peca::montarBase() {
     glm::vec3 cor = corBase();
-    glm::vec3 detalhe = corDetalhe();
     add(new Cilindro(cor), glm::vec3(0.0f, 0.06f, 0.0f), glm::vec3(0.72f, 0.12f, 0.72f));
     add(new Cilindro(cor), glm::vec3(0.0f, 0.17f, 0.0f), glm::vec3(0.58f, 0.10f, 0.58f));
-    addDetalhe(new Cilindro(detalhe), glm::vec3(0.0f, 0.23f, 0.0f), glm::vec3(0.50f, 0.03f, 0.50f));
 }
 
 void Peca::add(Mesh* part, glm::vec3 position, glm::vec3 scale,
                float angle, glm::vec3 rotation) {
-    part->material = MATERIAL_MADEIRA;
     part->position = position;
     part->scale = scale;
     part->angle = angle;
@@ -60,46 +50,12 @@ void Peca::add(Mesh* part, glm::vec3 position, glm::vec3 scale,
     parts.push_back(part);
 }
 
-void Peca::addDetalhe(Mesh* part, glm::vec3 position, glm::vec3 scale,
-                      float angle, glm::vec3 rotation) {
-    part->material = MATERIAL_DETALHE;
-    part->position = position;
-    part->scale = scale;
-    part->angle = angle;
-    part->rotation = rotation;
-    parts.push_back(part);
-}
-
-void Peca::addCor(Mesh* part, glm::vec3 position, glm::vec3 scale,
-                  float angle, glm::vec3 rotation) {
-    part->material = MATERIAL_COR;
-    part->position = position;
-    part->scale = scale;
-    part->angle = angle;
-    part->rotation = rotation;
-    parts.push_back(part);
-}
-
-// Cada parte escolhe seu shader e textura: madeira, detalhe (mármore) ou cor.
-void Peca::desenhar(Shader& cor, Shader& textura, const Texture& texMadeira,
-                    const Texture& texDetalhe, bool selecionada) const {
+void Peca::desenhar(Shader& shader, bool selecionada) const {
     const glm::mat4 model = modelMatrix();
+    shader.use();
+    shader.setBool("selected", selecionada);
     for (std::size_t i = 0; i < parts.size(); i++) {
-        Mesh* part = parts[i];
-        if (part->material == MATERIAL_COR) {
-            cor.use();
-            cor.setBool("selected", selecionada);
-            part->draw(cor, model);
-        } else {
-            textura.use();
-            textura.setBool("selected", selecionada);
-            if (part->material == MATERIAL_DETALHE) {
-                texDetalhe.bind(0);
-            } else {
-                texMadeira.bind(0);
-            }
-            part->draw(textura, model);
-        }
+        parts[i]->draw(shader, model);
     }
 }
 

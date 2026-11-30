@@ -15,7 +15,6 @@ void Mesh::init(const std::vector<float>& vertices, const std::vector<unsigned i
     VAO = 0;
     VBO = 0;
     EBO = 0;
-    material = MATERIAL_MADEIRA;
     indexCount = (GLsizei)indices.size();
     minimum = glm::vec3(HUGE_VALF);
     maximum = -minimum;

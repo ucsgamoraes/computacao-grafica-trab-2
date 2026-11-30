@@ -151,8 +151,7 @@ int main() {
     }
 
     Texture texMadeira("res/images/madeira.jpg");
-    Texture texDetalhe("res/images/detalhe.jpg");
-    if (!texMadeira.isValid() || !texDetalhe.isValid()) {
+    if (!texMadeira.isValid()) {
         return 1;
     }
 
@@ -229,7 +228,7 @@ int main() {
 
         for (std::size_t i = 0; i < pecas.size(); i++) {
             bool selecionada = input.selecionada == (int)i;
-            pecas[i]->desenhar(shader, textureShader, texMadeira, texDetalhe, selecionada);
+            pecas[i]->desenhar(shader, selecionada);
         }
 
         // Indicador visual da posição atual da fonte de luz.

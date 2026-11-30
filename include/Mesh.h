@@ -9,12 +9,6 @@ struct MeshData {
     std::vector<unsigned int> indices;
 };
 
-enum MaterialMesh {
-    MATERIAL_COR,
-    MATERIAL_MADEIRA,
-    MATERIAL_DETALHE
-};
-
 // Posição (3), cor (3), UV (2) e normal (3).
 class Mesh : public Object {
 public:
@@ -24,8 +18,6 @@ public:
 
     void draw(Shader& shader, glm::mat4 parentTransform) const;
     bool intersectRay(glm::vec3 origin, glm::vec3 direction, glm::mat4 parentTransform, float& distance) const;
-
-    MaterialMesh material;
 
 private:
     // O objeto é dono de recursos e não deve ser copiado.

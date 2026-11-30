@@ -155,9 +155,6 @@
 		<Unit filename="shaders/textura.frag">
 			<Option compile="0" link="0" />
 		</Unit>
-		<Unit filename="res/images/detalhe.jpg">
-			<Option compile="0" link="0" />
-		</Unit>
 		<Unit filename="res/images/madeira.jpg">
 			<Option compile="0" link="0" />
 		</Unit>
